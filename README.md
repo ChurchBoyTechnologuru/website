@@ -1,36 +1,61 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+## Innifa Marketplace
 
-## Getting Started
+Innifa is a Next.js marketplace connecting global sellers (China, Japan, UK, US) with Kenyan buyers.
 
-First, run the development server:
+### Local development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment variables
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Create `.env.local` from `.env.example`:
 
-## Learn More
+```bash
+cp .env.example .env.local
+```
 
-To learn more about Next.js, take a look at the following resources:
+Set:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — use the **anon / public** key from Supabase (legacy `eyJ...` JWT), **or** put your **`sb_publishable_...`** key here — both work with `createBrowserClient`
+- Optionally `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` if you prefer to store the publishable key separately (the app reads anon first, then publishable)
+- `NEXT_PUBLIC_SITE_URL` (e.g. `http://localhost:3000` locally, your production URL on Vercel)
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### Supabase setup (Auth + Storage + Database)
 
-## Deploy on Vercel
+1. Create Supabase project.
+2. Enable Email provider in Auth.
+3. Under **Authentication → URL configuration**, add **Redirect URLs**:
+   - `http://localhost:3000/auth/callback`
+   - `http://localhost:3000/auth/update-password`
+   - `https://<your-domain>/auth/callback`
+   - `https://<your-domain>/auth/update-password`
+4. If sign-in returns no session, confirm the user’s email or turn off “Confirm email” in **Authentication → Providers → Email** (for testing only).
+5. Create storage buckets:
+   - `ad-banners`
+   - `product-images`
+6. Run SQL migration in Supabase SQL editor:
+   - `supabase/migrations/20260323_init_innifa_schema.sql`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+This migration creates:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `profiles` table (user account/dashboard data)
+- `adverts` table (advert metadata linked to uploaded images)
+- `product_images` table (image storage metadata)
+- trigger to auto-create profile on signup
+- RLS policies for tables and storage objects
+
+### Vercel deployment
+
+In Vercel project settings, add the same environment variables:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SITE_URL`
+
+Then redeploy.
